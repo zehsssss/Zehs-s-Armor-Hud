@@ -2,6 +2,10 @@ name: Build
 on:
   push:
   workflow_dispatch:
+# Si subes cambios seguidos, cancela la compilacion vieja y deja solo la ultima.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 env:
   # SDK contra el que se reviso la fase 1 (preloader-android, rama main, 5 nov 2026).
   PRELOADER_SHA: cc08b40a31471d3e2dedb267f5f17b28da2b0604
@@ -19,7 +23,7 @@ jobs:
           if [ ${#ZIPS[@]} -eq 0 ]; then ZIPS=(*.zip); fi
           BASE="$GITHUB_WORKSPACE"
           if [ ${#ZIPS[@]} -gt 0 ]; then
-            # Si hay varios, usa la version mas alta por nombre (fase1e gana a fase1d).
+            # Si hay varios, usa la version mas alta por nombre (fase1g gana a fase1f).
             ZIP=$(printf '%s\n' "${ZIPS[@]}" | sort -V | tail -n 1)
             echo "ZIPs encontrados: ${ZIPS[*]}"
             echo "Usando: $ZIP"
@@ -33,6 +37,10 @@ jobs:
           if [ -z "$FOUND" ]; then echo "::error::No encuentro xmake.lua dentro del ZIP ni del repositorio"; exit 1; fi
           echo "DIR=$(dirname "$FOUND")" >> "$GITHUB_ENV"
           echo "Proyecto: $(dirname "$FOUND")"
+
+      - name: Comprobar que el arreglo del texto esta en el codigo
+        working-directory: ${{ env.DIR }}
+        run: grep -q "expireOverlay" src/main.cpp || { echo "::error::Este ZIP no trae el arreglo del texto (falta expireOverlay en main.cpp). Estas compilando una version vieja."; exit 1; }
 
       - name: Pruebas de logica
         working-directory: ${{ env.DIR }}
