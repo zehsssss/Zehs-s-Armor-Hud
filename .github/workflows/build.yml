@@ -11,20 +11,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Preparar proyecto (ZIP o carpeta)
+      - name: Preparar proyecto (ZIP crudo o carpeta)
         run: |
-          shopt -s nullglob
+          shopt -s nullglob nocaseglob
+          # Busca ZIPs en la raiz del repo (subidos sin descomprimir). Prefiere los que se llamen ZehsArmorHud*.
           ZIPS=(ZehsArmorHud*.zip)
+          if [ ${#ZIPS[@]} -eq 0 ]; then ZIPS=(*.zip); fi
           BASE="$GITHUB_WORKSPACE"
           if [ ${#ZIPS[@]} -gt 0 ]; then
-            # Si hay varios, usa la version mas alta por nombre (fase1d gana a fase1c).
+            # Si hay varios, usa la version mas alta por nombre (fase1e gana a fase1d).
             ZIP=$(printf '%s\n' "${ZIPS[@]}" | sort -V | tail -n 1)
-            echo "Usando $ZIP"
+            echo "ZIPs encontrados: ${ZIPS[*]}"
+            echo "Usando: $ZIP"
             BASE="$RUNNER_TEMP/proyecto"
-            unzip -q "$ZIP" -d "$BASE"
+            rm -rf "$BASE"; mkdir -p "$BASE"
+            unzip -q -o "$ZIP" -d "$BASE"
+          else
+            echo "No hay ZIP en la raiz; se usa la carpeta del repositorio."
           fi
-          FOUND=$(find "$BASE" -maxdepth 2 -name xmake.lua | head -n 1)
-          if [ -z "$FOUND" ]; then echo "::error::No encuentro xmake.lua ni el ZIP"; exit 1; fi
+          FOUND=$(find "$BASE" -maxdepth 3 -name xmake.lua -not -path '*/.git/*' | head -n 1)
+          if [ -z "$FOUND" ]; then echo "::error::No encuentro xmake.lua dentro del ZIP ni del repositorio"; exit 1; fi
           echo "DIR=$(dirname "$FOUND")" >> "$GITHUB_ENV"
           echo "Proyecto: $(dirname "$FOUND")"
 
