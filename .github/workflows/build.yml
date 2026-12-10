@@ -11,26 +11,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Preparar proyecto (funciona con archivos sueltos o con el ZIP sin descomprimir)
+      - name: Preparar proyecto (ZIP o carpeta)
         run: |
-          if [ -f xmake.lua ]; then P=.
-          else
-            Z=$(find . -maxdepth 2 -name '*.zip' -not -path './.git/*' | head -1)
-            [ -n "$Z" ] || { echo "::error::No encontre xmake.lua ni ningun .zip en el repositorio"; exit 1; }
-            unzip -q -o "$Z" -d _proyecto
-            X=$(find _proyecto -name xmake.lua | head -1)
-            [ -n "$X" ] || { echo "::error::El ZIP no contiene xmake.lua"; exit 1; }
-            P=$(dirname "$X")
+          shopt -s nullglob
+          ZIPS=(ZehsArmorHud*.zip)
+          if [ ${#ZIPS[@]} -gt 1 ]; then
+            echo "::error::Hay mas de un ZIP (${ZIPS[*]}). Deja solo el nuevo."; exit 1
           fi
-          echo "Proyecto en: $P"
-          echo "PROJ=$P" >> "$GITHUB_ENV"
+          BASE="$GITHUB_WORKSPACE"
+          if [ ${#ZIPS[@]} -eq 1 ]; then
+            BASE="$RUNNER_TEMP/proyecto"
+            unzip -q "${ZIPS[0]}" -d "$BASE"
+          fi
+          FOUND=$(find "$BASE" -maxdepth 2 -name xmake.lua | head -n 1)
+          if [ -z "$FOUND" ]; then echo "::error::No encuentro xmake.lua ni el ZIP"; exit 1; fi
+          echo "DIR=$(dirname "$FOUND")" >> "$GITHUB_ENV"
+          echo "Proyecto: $(dirname "$FOUND")"
 
       - name: Pruebas de logica
-        run: cd "$PROJ" && g++ -std=c++20 -Wall -Wextra tests/test_logic.cpp -o /tmp/t && /tmp/t
+        working-directory: ${{ env.DIR }}
+        run: g++ -std=c++20 -Wall -Wextra tests/test_logic.cpp -o /tmp/t && /tmp/t
 
       - name: Chequeo rapido de compilacion (detecta includes rotos antes del NDK)
+        working-directory: ${{ env.DIR }}
         run: |
-          cd "$PROJ"
           sudo apt-get update -qq && sudo apt-get install -y -qq libfmt-dev
           git clone -q https://github.com/LiteLDev/preloader-android.git /tmp/pl
           git -C /tmp/pl checkout -q "$PRELOADER_SHA"
@@ -52,14 +56,16 @@ jobs:
         with:
           ndk-version: r28c
       - name: Compilar
+        working-directory: ${{ env.DIR }}
         run: |
-          cd "$PROJ"
           xmake f -y -p android -a arm64-v8a -m release --ndk=${{ steps.ndk.outputs.ndk-path }}
           xmake -y -v
       - name: Empaquetar
-        run: cd "$PROJ" && python3 scripts/package.py build/android/arm64-v8a/release/libzehs-armor-hud.so
+        working-directory: ${{ env.DIR }}
+        run: python3 scripts/package.py build/android/arm64-v8a/release/libzehs-armor-hud.so
       - uses: actions/upload-artifact@v4
         with:
           name: ZehsArmorHud
-          path: ${{ env.PROJ }}/dist/ZehsArmorHud.levipack
+          path: ${{ env.DIR }}/dist/ZehsArmorHud.levipack
           if-no-files-found: error
+
