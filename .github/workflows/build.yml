@@ -1,0 +1,65 @@
+name: Build
+on:
+  push:
+  workflow_dispatch:
+env:
+  # SDK contra el que se reviso la fase 1 (preloader-android, rama main, 5 nov 2026).
+  PRELOADER_SHA: cc08b40a31471d3e2dedb267f5f17b28da2b0604
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar proyecto (funciona con archivos sueltos o con el ZIP sin descomprimir)
+        run: |
+          if [ -f xmake.lua ]; then P=.
+          else
+            Z=$(find . -maxdepth 2 -name '*.zip' -not -path './.git/*' | head -1)
+            [ -n "$Z" ] || { echo "::error::No encontre xmake.lua ni ningun .zip en el repositorio"; exit 1; }
+            unzip -q -o "$Z" -d _proyecto
+            X=$(find _proyecto -name xmake.lua | head -1)
+            [ -n "$X" ] || { echo "::error::El ZIP no contiene xmake.lua"; exit 1; }
+            P=$(dirname "$X")
+          fi
+          echo "Proyecto en: $P"
+          echo "PROJ=$P" >> "$GITHUB_ENV"
+
+      - name: Pruebas de logica
+        run: cd "$PROJ" && g++ -std=c++20 -Wall -Wextra tests/test_logic.cpp -o /tmp/t && /tmp/t
+
+      - name: Chequeo rapido de compilacion (detecta includes rotos antes del NDK)
+        run: |
+          cd "$PROJ"
+          sudo apt-get update -qq && sudo apt-get install -y -qq libfmt-dev
+          git clone -q https://github.com/LiteLDev/preloader-android.git /tmp/pl
+          git -C /tmp/pl checkout -q "$PRELOADER_SHA"
+          FLAGS="-std=c++20 -fsyntax-only -fno-rtti -DFMT_HEADER_ONLY -Itests/stubs -Isrc -Isrc/vendor -Isrc/vendor/bedrocktools -I/tmp/pl/include"
+          g++ $FLAGS src/game.cpp
+          g++ $FLAGS src/main.cpp
+
+      - name: Aviso si el SDK (main) cambio respecto al revisado
+        run: |
+          HEAD_SHA=$(git ls-remote https://github.com/LiteLDev/preloader-android.git refs/heads/main | cut -f1)
+          echo "SDK main actual: $HEAD_SHA"
+          if [ "$HEAD_SHA" != "$PRELOADER_SHA" ]; then
+            echo "::warning::El SDK main cambio (revisado: $PRELOADER_SHA). Si la compilacion falla, avisame con el log."
+          fi
+
+      - uses: xmake-io/github-action-setup-xmake@v1
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r28c
+      - name: Compilar
+        run: |
+          cd "$PROJ"
+          xmake f -y -p android -a arm64-v8a -m release --ndk=${{ steps.ndk.outputs.ndk-path }}
+          xmake -y -v
+      - name: Empaquetar
+        run: cd "$PROJ" && python3 scripts/package.py build/android/arm64-v8a/release/libzehs-armor-hud.so
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZehsArmorHud
+          path: ${{ env.PROJ }}/dist/ZehsArmorHud.levipack
+          if-no-files-found: error
