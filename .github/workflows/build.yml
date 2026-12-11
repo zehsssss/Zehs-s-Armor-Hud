@@ -93,5 +93,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ZehsArmorHud
-          path: ${{ env.DIR }}/dist/ZehsArmorHud FASE 2B.levipack
+          path: ${{ env.DIR }}/dist/ZehsArmorHud FASE 2C.levipack
           if-no-files-found: error
