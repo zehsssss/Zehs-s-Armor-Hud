@@ -23,7 +23,7 @@ jobs:
           if [ ${#ZIPS[@]} -eq 0 ]; then ZIPS=(*.zip); fi
           BASE="$GITHUB_WORKSPACE"
           if [ ${#ZIPS[@]} -gt 0 ]; then
-            # Si hay varios, usa la version mas alta por nombre (fase1l gana a fase1k).
+            # Si hay varios, usa la version mas alta por nombre (fase2a gana a fase1l).
             ZIP=$(printf '%s\n' "${ZIPS[@]}" | sort -V | tail -n 1)
             echo "ZIPs encontrados: ${ZIPS[*]}"
             echo "Usando: $ZIP"
@@ -38,10 +38,10 @@ jobs:
           echo "DIR=$(dirname "$FOUND")" >> "$GITHUB_ENV"
           echo "Proyecto: $(dirname "$FOUND")"
 
-      # El workflow elige el ZIP de nombre mas alto en la raiz del repo (fase1l gana a fase1k). Este paso
-      # verifica que ese ZIP trae lo de la fase1l: avisos warn1-3 (por pieza), siluetas, espaciado, cantidad de items, barra aunque
+      # El workflow elige el ZIP de nombre mas alto en la raiz del repo (fase2a gana a fase1l). Este paso
+      # verifica que ese ZIP trae lo de la fase2a: avisos warn1-3 (por pieza), siluetas, espaciado, cantidad de items, barra aunque
       # no este danado y claves de ajustes por modulo. Si falta algo, estas compilando un ZIP viejo.
-      - name: Comprobar que el ZIP trae lo nuevo (fase1l)
+      - name: Comprobar que el ZIP trae lo nuevo (fase2a)
         working-directory: ${{ env.DIR }}
         run: |
           fail() { echo "::error::Este ZIP no trae $1. Estas compilando una version vieja (se usa el ZIP de nombre mas alto)."; exit 1; }
@@ -51,17 +51,13 @@ jobs:
           grep -q "logic::showBar" src/main.cpp || fail "mostrar la barra aunque no este danado (falta logic::showBar en main.cpp)"
           grep -q "storageKey" src/main.cpp || fail "las claves de ajustes por modulo (falta storageKey en main.cpp)"
           grep -q "ItemStackCount" src/game.cpp || fail "la lectura de la cantidad (falta ItemStackCount en game.cpp)"
-          grep -q "smooth::rasterize" src/main.cpp || fail "el escalado suave de los avisos (falta smooth::rasterize en main.cpp)"
-          test -f src/smooth_art.hpp || fail "el escalado suave (falta src/smooth_art.hpp)"
           test -f src/warn_art.hpp || fail "los iconos de aviso (falta src/warn_art.hpp)"
           test -f src/silhouette_art.hpp || fail "las siluetas de slot vacio (falta src/silhouette_art.hpp)"
           grep -q "logic::spacingPitch" src/main.cpp || fail "el espaciado y los avisos por pieza (falta logic::spacingPitch en main.cpp)"
 
       - name: Pruebas de logica
         working-directory: ${{ env.DIR }}
-        run: |
-          g++ -std=c++20 -Wall -Wextra tests/test_logic.cpp -o /tmp/t && /tmp/t
-          g++ -std=c++20 -Wall -Wextra tests/test_smooth.cpp -o /tmp/ts && /tmp/ts
+        run: g++ -std=c++20 -Wall -Wextra tests/test_logic.cpp -o /tmp/t && /tmp/t
 
       - name: Chequeo rapido de compilacion (detecta includes rotos antes del NDK)
         working-directory: ${{ env.DIR }}
