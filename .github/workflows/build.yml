@@ -23,7 +23,7 @@ jobs:
           if [ ${#ZIPS[@]} -eq 0 ]; then ZIPS=(*.zip); fi
           BASE="$GITHUB_WORKSPACE"
           if [ ${#ZIPS[@]} -gt 0 ]; then
-            # Si hay varios, usa la version mas alta por nombre (fase1j gana a fase1i).
+            # Si hay varios, usa la version mas alta por nombre (fase1k gana a fase1j).
             ZIP=$(printf '%s\n' "${ZIPS[@]}" | sort -V | tail -n 1)
             echo "ZIPs encontrados: ${ZIPS[*]}"
             echo "Usando: $ZIP"
@@ -38,15 +38,15 @@ jobs:
           echo "DIR=$(dirname "$FOUND")" >> "$GITHUB_ENV"
           echo "Proyecto: $(dirname "$FOUND")"
 
-      # El workflow elige el ZIP de nombre mas alto en la raiz del repo (fase1j gana a fase1i). Este paso
-      # verifica que ese ZIP trae lo de la fase1j: avisos warn1-4, cantidad de items, barra aunque no este
+      # El workflow elige el ZIP de nombre mas alto en la raiz del repo (fase1k gana a fase1j). Este paso
+      # verifica que ese ZIP trae lo de la fase1k: avisos warn1-3, cantidad de items, barra aunque no este
       # danado y claves de ajustes por modulo. Si falta algo, estas compilando un ZIP viejo.
-      - name: Comprobar que el ZIP trae lo nuevo (fase1j)
+      - name: Comprobar que el ZIP trae lo nuevo (fase1k)
         working-directory: ${{ env.DIR }}
         run: |
           fail() { echo "::error::Este ZIP no trae $1. Estas compilando una version vieja (se usa el ZIP de nombre mas alto)."; exit 1; }
           grep -q "pixelfont" src/main.cpp || fail "el texto dibujado con pixeles (falta pixelfont en main.cpp)"
-          grep -q "logic::warnPick" src/main.cpp || fail "los avisos warn1-4 (falta logic::warnPick en main.cpp)"
+          grep -q "logic::warnPick" src/main.cpp || fail "los avisos warn1-3 (falta logic::warnPick en main.cpp)"
           grep -q "logic::countLabel" src/main.cpp || fail "la cantidad de items (falta logic::countLabel en main.cpp)"
           grep -q "logic::showBar" src/main.cpp || fail "mostrar la barra aunque no este danado (falta logic::showBar en main.cpp)"
           grep -q "storageKey" src/main.cpp || fail "las claves de ajustes por modulo (falta storageKey en main.cpp)"
