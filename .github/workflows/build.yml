@@ -51,13 +51,17 @@ jobs:
           grep -q "logic::showBar" src/main.cpp || fail "mostrar la barra aunque no este danado (falta logic::showBar en main.cpp)"
           grep -q "storageKey" src/main.cpp || fail "las claves de ajustes por modulo (falta storageKey en main.cpp)"
           grep -q "ItemStackCount" src/game.cpp || fail "la lectura de la cantidad (falta ItemStackCount en game.cpp)"
+          grep -q "smooth::rasterize" src/main.cpp || fail "el escalado suave de los avisos (falta smooth::rasterize en main.cpp)"
+          test -f src/smooth_art.hpp || fail "el escalado suave (falta src/smooth_art.hpp)"
           test -f src/warn_art.hpp || fail "los iconos de aviso (falta src/warn_art.hpp)"
           test -f src/silhouette_art.hpp || fail "las siluetas de slot vacio (falta src/silhouette_art.hpp)"
           grep -q "logic::spacingPitch" src/main.cpp || fail "el espaciado y los avisos por pieza (falta logic::spacingPitch en main.cpp)"
 
       - name: Pruebas de logica
         working-directory: ${{ env.DIR }}
-        run: g++ -std=c++20 -Wall -Wextra tests/test_logic.cpp -o /tmp/t && /tmp/t
+        run: |
+          g++ -std=c++20 -Wall -Wextra tests/test_logic.cpp -o /tmp/t && /tmp/t
+          g++ -std=c++20 -Wall -Wextra tests/test_smooth.cpp -o /tmp/ts && /tmp/ts
 
       - name: Chequeo rapido de compilacion (detecta includes rotos antes del NDK)
         working-directory: ${{ env.DIR }}
