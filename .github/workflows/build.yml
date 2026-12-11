@@ -23,7 +23,7 @@ jobs:
           if [ ${#ZIPS[@]} -eq 0 ]; then ZIPS=(*.zip); fi
           BASE="$GITHUB_WORKSPACE"
           if [ ${#ZIPS[@]} -gt 0 ]; then
-            # Si hay varios, usa la version mas alta por nombre (fase1g gana a fase1f).
+            # Si hay varios, usa la version mas alta por nombre (fase1h gana a fase1g).
             ZIP=$(printf '%s\n' "${ZIPS[@]}" | sort -V | tail -n 1)
             echo "ZIPs encontrados: ${ZIPS[*]}"
             echo "Usando: $ZIP"
@@ -38,9 +38,9 @@ jobs:
           echo "DIR=$(dirname "$FOUND")" >> "$GITHUB_ENV"
           echo "Proyecto: $(dirname "$FOUND")"
 
-      - name: Comprobar que el arreglo del texto esta en el codigo
+      - name: Comprobar que el texto dibujado con pixeles esta en el codigo
         working-directory: ${{ env.DIR }}
-        run: grep -q "expireOverlay" src/main.cpp || { echo "::error::Este ZIP no trae el arreglo del texto (falta expireOverlay en main.cpp). Estas compilando una version vieja."; exit 1; }
+        run: grep -q "pixelfont" src/main.cpp || { echo "::error::Este ZIP no trae el arreglo del texto (falta pixelfont en main.cpp). Estas compilando una version vieja."; exit 1; }
 
       - name: Pruebas de logica
         working-directory: ${{ env.DIR }}
