@@ -23,7 +23,7 @@ jobs:
           if [ ${#ZIPS[@]} -eq 0 ]; then ZIPS=(*.zip); fi
           BASE="$GITHUB_WORKSPACE"
           if [ ${#ZIPS[@]} -gt 0 ]; then
-            # Si hay varios, usa la version mas alta por nombre (fase1h gana a fase1g).
+            # Si hay varios, usa la version mas alta por nombre (fase1i gana a fase1h).
             ZIP=$(printf '%s\n' "${ZIPS[@]}" | sort -V | tail -n 1)
             echo "ZIPs encontrados: ${ZIPS[*]}"
             echo "Usando: $ZIP"
