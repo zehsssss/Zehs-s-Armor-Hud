@@ -23,7 +23,7 @@ jobs:
           if [ ${#ZIPS[@]} -eq 0 ]; then ZIPS=(*.zip); fi
           BASE="$GITHUB_WORKSPACE"
           if [ ${#ZIPS[@]} -gt 0 ]; then
-            # Si hay varios, usa la version mas alta por nombre (fase1i gana a fase1h).
+            # Si hay varios, usa la version mas alta por nombre (fase1j gana a fase1i).
             ZIP=$(printf '%s\n' "${ZIPS[@]}" | sort -V | tail -n 1)
             echo "ZIPs encontrados: ${ZIPS[*]}"
             echo "Usando: $ZIP"
@@ -38,9 +38,20 @@ jobs:
           echo "DIR=$(dirname "$FOUND")" >> "$GITHUB_ENV"
           echo "Proyecto: $(dirname "$FOUND")"
 
-      - name: Comprobar que el texto dibujado con pixeles esta en el codigo
+      # El workflow elige el ZIP de nombre mas alto en la raiz del repo (fase1j gana a fase1i). Este paso
+      # verifica que ese ZIP trae lo de la fase1j: avisos warn1-4, cantidad de items, barra aunque no este
+      # danado y claves de ajustes por modulo. Si falta algo, estas compilando un ZIP viejo.
+      - name: Comprobar que el ZIP trae lo nuevo (fase1j)
         working-directory: ${{ env.DIR }}
-        run: grep -q "pixelfont" src/main.cpp || { echo "::error::Este ZIP no trae el arreglo del texto (falta pixelfont en main.cpp). Estas compilando una version vieja."; exit 1; }
+        run: |
+          fail() { echo "::error::Este ZIP no trae $1. Estas compilando una version vieja (se usa el ZIP de nombre mas alto)."; exit 1; }
+          grep -q "pixelfont" src/main.cpp || fail "el texto dibujado con pixeles (falta pixelfont en main.cpp)"
+          grep -q "logic::warnPick" src/main.cpp || fail "los avisos warn1-4 (falta logic::warnPick en main.cpp)"
+          grep -q "logic::countLabel" src/main.cpp || fail "la cantidad de items (falta logic::countLabel en main.cpp)"
+          grep -q "logic::showBar" src/main.cpp || fail "mostrar la barra aunque no este danado (falta logic::showBar en main.cpp)"
+          grep -q "storageKey" src/main.cpp || fail "las claves de ajustes por modulo (falta storageKey en main.cpp)"
+          grep -q "ItemStackCount" src/game.cpp || fail "la lectura de la cantidad (falta ItemStackCount en game.cpp)"
+          test -f src/warn_art.hpp || fail "los iconos de aviso (falta src/warn_art.hpp)"
 
       - name: Pruebas de logica
         working-directory: ${{ env.DIR }}
