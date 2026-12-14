@@ -53,6 +53,7 @@ jobs:
           grep -q "ItemStackCount" src/game.cpp || fail "la lectura de la cantidad (falta ItemStackCount en game.cpp)"
           test -f src/warn_art.hpp || fail "los iconos de aviso (falta src/warn_art.hpp)"
           test -f src/silhouette_art.hpp || fail "las siluetas de slot vacio (falta src/silhouette_art.hpp)"
+          grep -q "logic::topMode" src/main.cpp || fail "Arriba del slot (falta logic::topMode en main.cpp)"
           grep -q "logic::spacingPitch" src/main.cpp || fail "el espaciado y los avisos por pieza (falta logic::spacingPitch en main.cpp)"
 
       - name: Pruebas de logica
@@ -93,5 +94,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ZehsArmorHud
-          path: ${{ env.DIR }}/dist/ZehsArmorHud FASE 2G.levipack
+          path: ${{ env.DIR }}/dist/ZehsArmorHud FASE 2H.levipack
           if-no-files-found: error
